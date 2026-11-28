@@ -1,0 +1,5 @@
+storage/*
+!storage/.gitkeep
+prisma/*.db
+prisma/*.db-journal
+.env

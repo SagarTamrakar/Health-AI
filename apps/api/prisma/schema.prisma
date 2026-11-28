@@ -1,0 +1,104 @@
+// SQLite for local dev. For staging/prod switch provider to "postgresql" (all fields are portable: no enums/Json).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String?  @unique
+  phone         String?  @unique
+  passwordHash  String?
+  name          String?
+  dob           DateTime?
+  emailVerified Boolean  @default(false)
+  phoneVerified Boolean  @default(false)
+  onboardingStep Int     @default(0)
+  onboardingDone Boolean @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  sessions      Session[]
+  consents      Consent[]
+  answers       ProfileAnswer[]
+  photos        Photo[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+// Single-use hashed tokens: email verification and password reset
+model EmailToken {
+  id        String   @id @default(cuid())
+  userId    String
+  purpose   String   // verify_email | reset_password
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  @@index([userId])
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  @@index([phone])
+}
+
+// Versioned consent records (append-only)
+model Consent {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // terms | privacy | health_data | ai_processing | image_processing | wearables | marketing
+  granted   Boolean
+  version   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, type])
+}
+
+// Questionnaire answers: encrypted JSON per step, versioned history
+model ProfileAnswer {
+  id        String   @id @default(cuid())
+  userId    String
+  step      String
+  version   Int
+  dataEnc   String   // AES-256-GCM encrypted JSON
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, step, version])
+}
+
+model Photo {
+  id        String   @id @default(cuid())
+  userId    String
+  angle     String   // front | back | left | right | relaxed | flexed
+  file      String   // storage filename (encrypted at rest)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  ip        String?
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
