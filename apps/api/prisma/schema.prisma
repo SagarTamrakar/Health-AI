@@ -25,6 +25,13 @@ model User {
   consents      Consent[]
   answers       ProfileAnswer[]
   photos        Photo[]
+  aiPlan        AiPlan?
+  progressLogs  ProgressLog[]
+  adjustments   PlanAdjustment[]
+  checkIns      WeeklyCheckIn[]
+  nutritionLogs NutritionLog[]
+  workoutSessions WorkoutSessionLog[]
+  preferences   UserPreferences?
 }
 
 model Session {
@@ -82,6 +89,67 @@ model ProfileAnswer {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, step, version])
+}
+
+model AiPlan {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  planEnc     String
+  generatedAt DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ProgressLog {
+  id        String   @id @default(cuid())
+  userId    String
+  dataEnc   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model PlanAdjustment {
+  id        String   @id @default(cuid())
+  userId    String
+  dataEnc   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model WeeklyCheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  dataEnc   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model NutritionLog {
+  id        String   @id @default(cuid())
+  userId    String
+  dataEnc   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model WorkoutSessionLog {
+  id        String   @id @default(cuid())
+  userId    String
+  dataEnc   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model UserPreferences {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  dataEnc   String
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Photo {

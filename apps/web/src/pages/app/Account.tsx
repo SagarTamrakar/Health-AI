@@ -8,6 +8,8 @@ export default function Account() {
   const { user, setUser } = useAuth(); const nav = useNavigate();
   const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
   const [confirm, setConfirm] = useState(""); const [password, setPassword] = useState("");
+  const [historyConfirm, setHistoryConfirm] = useState("");
+  const [historyBusy, setHistoryBusy] = useState(false);
 
   const exportData = async () => {
     const d = await api("/profile/export");
@@ -18,6 +20,18 @@ export default function Account() {
     setErr("");
     try { await api("/profile/delete-account", { body: { confirm, password: password || undefined } }); setUser(null); nav("/"); }
     catch (e: any) { setErr(e.message); }
+  };
+  const deleteHistory = async () => {
+    setErr(""); setMsg(""); setHistoryBusy(true);
+    try {
+      await api("/progress", { method: "DELETE", body: { confirm: "DELETE_HISTORY" } });
+      setHistoryConfirm("");
+      setMsg("Your workout, check-in, meal, and adjustment history has been deleted. Your profile and current plan are unchanged.");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not delete progress history.");
+    } finally {
+      setHistoryBusy(false);
+    }
   };
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-10">
@@ -31,6 +45,14 @@ export default function Account() {
         <h2 className="font-display text-2xl font-extrabold uppercase">Your data</h2>
         <p className="mt-1 text-sm text-muted">Download everything we hold about you (your right to data portability).</p>
         <Button variant="ghost" className="mt-3" onClick={exportData}>Download my data (JSON)</Button>
+      </Card>
+      <Card className="border-amber/40">
+        <h2 className="font-display text-2xl font-extrabold uppercase">Delete progress history</h2>
+        <p className="mt-1 text-sm text-muted">Permanently deletes workout results, weekly check-ins, meal and hydration logs, and saved AI adjustments. Your profile and current plan stay intact. This cannot be undone.</p>
+        <div className="mt-4 space-y-3">
+          <TextField label='Type "DELETE_HISTORY" to confirm' value={historyConfirm} onChange={(e) => setHistoryConfirm(e.target.value)} />
+          <Button variant="danger" busy={historyBusy} disabled={historyConfirm !== "DELETE_HISTORY"} onClick={deleteHistory}>Delete progress history</Button>
+        </div>
       </Card>
       <Card className="border-red-500/40">
         <h2 className="font-display text-2xl font-extrabold uppercase text-red-400">Delete account</h2>

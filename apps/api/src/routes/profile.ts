@@ -139,12 +139,32 @@ profileRouter.post("/complete", async (req, res) => {
 // ---- Data portability & erasure ----
 profileRouter.get("/export", async (req, res) => {
   const userId = req.userId!;
-  const [user, answers, consents, history] = await Promise.all([
+  const [user, answers, consents, history, aiPlan, progressLogs, adjustments, checkIns, nutritionLogs, sessions, preferences] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, phone: true, name: true, dob: true, createdAt: true } }),
     loadAnswers(userId), db.consent.findMany({ where: { userId } }), db.auditLog.findMany({ where: { userId } }),
+    db.aiPlan.findUnique({ where: { userId } }),
+    db.progressLog.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    db.planAdjustment.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    db.weeklyCheckIn.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    db.nutritionLog.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    db.workoutSessionLog.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    db.userPreferences.findUnique({ where: { userId } }),
   ]);
   await audit("data_export", userId, req.ip);
-  res.set("Content-Disposition", 'attachment; filename="fitfreakai-export.json"').json({ exportedAt: new Date().toISOString(), user, answers, consents, activity: history });
+  res.set("Content-Disposition", 'attachment; filename="fitfreakai-export.json"').json({
+    exportedAt: new Date().toISOString(),
+    user,
+    answers,
+    consents,
+    generatedPlan: aiPlan ? { plan: decryptJson(aiPlan.planEnc), generatedAt: aiPlan.generatedAt } : null,
+    workoutProgress: progressLogs.map((log) => ({ id: log.id, createdAt: log.createdAt, ...decryptJson<Record<string, unknown>>(log.dataEnc) })),
+    planAdjustments: adjustments.map((adjustment) => ({ id: adjustment.id, createdAt: adjustment.createdAt, ...decryptJson<Record<string, unknown>>(adjustment.dataEnc) })),
+    weeklyCheckIns: checkIns.map((checkIn) => ({ id: checkIn.id, createdAt: checkIn.createdAt, ...decryptJson<Record<string, unknown>>(checkIn.dataEnc) })),
+    nutritionLogs: nutritionLogs.map((log) => ({ id: log.id, createdAt: log.createdAt, ...decryptJson<Record<string, unknown>>(log.dataEnc) })),
+    workoutSessions: sessions.map((session) => ({ id: session.id, createdAt: session.createdAt, ...decryptJson<Record<string, unknown>>(session.dataEnc) })),
+    preferences: preferences ? decryptJson(preferences.dataEnc) : null,
+    activity: history,
+  });
 });
 
 profileRouter.post("/delete-account", async (req, res) => {

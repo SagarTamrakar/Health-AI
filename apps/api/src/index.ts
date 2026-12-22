@@ -7,6 +7,8 @@ import { csrfGuard } from "./lib/auth.js";
 import { outbox } from "./lib/notify.js";
 import { authRouter } from "./routes/auth.js";
 import { profileRouter } from "./routes/profile.js";
+import { plansRouter } from "./routes/plans.js";
+import { progressRouter } from "./routes/progress.js";
 import { getDoc, listDocs } from "./docs.js";
 
 const app = express();
@@ -30,6 +32,8 @@ app.get("/api/docs/:slug", async (req, res, next) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRouter);
+app.use("/api/plans", plansRouter);
+app.use("/api/progress", progressRouter);
 
 // Dev only: view the "sent" emails/SMS (OTP codes, reset links) because no provider is configured locally.
 if (!isProd) app.get("/api/dev/outbox", (_req, res) => res.json(outbox.slice(-10).reverse()));
